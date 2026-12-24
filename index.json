@@ -1,0 +1,15 @@
+{
+  "name": "sources",
+  "apiVersion": 2,
+  "sources": [
+    {
+      "key": "avbebeorg",
+      "name": "avbebe.org",
+      "version": "0.1.0",
+      "minAppVersion": "0.15.6",
+      "file": "avbebeorg.js",
+      "sha256": "67981cd2f4512da873850b22aeacacff2b2cbe25b587c58e56563049da79dd29",
+      "apiVersion": 2
+    }
+  ]
+}
