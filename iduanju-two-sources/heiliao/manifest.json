@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "com.hsf115363938644.heiliao",
+  "name": "黑料网",
+  "version": "1.0.0",
+  "author": {
+    "name": "本地适配",
+    "contact": "https://github.com/hsf115363938644-byte/sources"
+  },
+  "type": "video",
+  "adult": true,
+  "minAppVersion": "1.6.50",
+  "entry": "main.js",
+  "permissions": {
+    "http": [
+      "heiliao.com"
+    ],
+    "media": [
+      "heiliao.com",
+      "pic.biacea.cn",
+      "op.orwebn.cn",
+      "op.micgqv.cn",
+      "op.mlqqin.cn"
+    ]
+  },
+  "capabilities": [
+    "home",
+    "category",
+    "search",
+    "detail",
+    "play"
+  ],
+  "update": {
+    "url": "https://raw.githubusercontent.com/hsf115363938644-byte/sources/refs/heads/main/iduanju-two-sources/heiliao/manifest.json"
+  },
+  "integrity": {
+    "main.js": "sha256-K6teKmodd3nHn1LkdPq6Q1l238hDRL8xDudC+FGBaKs="
+  }
+}
