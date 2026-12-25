@@ -2,13 +2,25 @@ const HOME = 'https://agr.ysck6.casa/cn/home/web/';
 const VOD = HOME + 'index.php/vod/';
 const MEDIA_DOMAINS = new Set([
   '1028.slp261028.top', '1111.fhp261111.top', '1111.lbp261111.top',
-  '155p261111.com', '2612.lajiao2026.com', '2612.v155p.com', '98jpm3u8.vip',
-  'agr.ysck6.casa', 'atukjhesk.com', 'fb.lj261214.top', 'fqjpg12.top', 'fqm3u8.cc',
-  'hsm3.hwzcfz.com', 'img.omutf.com', 'img.tphsck.com', 'img1.souavzyw.vip',
-  'jp1009.vip', 'jp98jpg5.bar', 'jpxjpg12.cyou', 'jpxjpg14.cyou', 'ki.dadi260522.top',
-  'kumjnmajn.com', 'lfwyxiwxwx.com', 'pic17.huangzhanefo.com', 'pic22.huangzhanefo.com',
-  'pic26.xiangerwa.com', 'pic6.ufshuiyin.com', 'pp2.xbp261216.top', 'sbzytpimg12.com',
-  'sghiwygwns.com', 'sryndbsfvd.com', 'thjpg19.cyou', 'tuaskbgnekr.com', 'www.jkuntubrwjbe.com',
+  '155p261111.com', '2608.xbv2608.com', '2612.dadi2026.com',
+  '2612.fhv2026.com', '2612.lajiao2026.com', '2612.lbsl2026.com',
+  '2612.senlin2026.com', '2612.v155p.com', '98jpm3u8.vip',
+  'agr.ysck6.casa', 'atukjhesk.com', 'bf3.qrtuv.com',
+  'bfaskcdn.com', 'ergeirfmdfas.com', 'fb.lj261214.top',
+  'fqjpg12.top', 'fqm3u8.cc', 'hsm3.fhu3hh.com',
+  'hsm3.hwzcfz.com', 'img.omutf.com', 'img.tphsck.com',
+  'img1.souavzyw.vip', 'iuqwkjawkdq.com', 'jp1009.vip',
+  'jp98jpg5.bar', 'jpxjpg12.cyou', 'jpxjpg14.cyou',
+  'jpxm3u8.com', 'ki.dadi260522.top', 'kumjnmajn.com',
+  'lfwyxiwxwx.com', 'lsbbf11.com', 'lsbbf12.com',
+  'm2.jipinvipplay.com', 'pic17.huangzhanefo.com', 'pic22.huangzhanefo.com',
+  'pic26.xiangerwa.com', 'pic6.ufshuiyin.com', 'pp2.xbp261216.top',
+  'sbzytpimg12.com', 'sghiwygwns.com', 'sryndbsfvd.com',
+  't0.97img.com', 'thjpg19.cyou', 'thm3u8.co',
+  'tuaskbgnekr.com', 'v.xbcdn12.com', 'video.bpzy1.com',
+  'video.xsmzy2.com', 'video17.hav36.com', 'video23.balecao.com',
+  'video28.hav36.com', 'video30.xsmzy2.com', 'video50.bpzy1.com',
+  'vostrely.com', 'www.jkuntubrwjbe.com',
 ]);
 const ORDERS = new Map([
   ['latest', ['最新更新', 'time_add']],
@@ -179,7 +191,7 @@ export default {
     const resource = mediaUrl(playerData(doc)?.url, page);
     if (!resource) throw host.error('E_PARSE', '播放页没有提供有效的 HTTPS 地址');
     if (!MEDIA_DOMAINS.has(resource.domain)) {
-      throw host.error('E_PERMISSION', '原站换用了未声明的视频域名，需要更新插件权限');
+      throw host.error('E_PERMISSION', `视频域名 ${resource.domain} 尚未声明（影片 ${ref[1]}），需要更新插件权限`);
     }
     const path = resource.url.split(/[?#]/, 1)[0];
     const format = /\.m3u8$/i.test(path) ? 'hls' : /\.mp4$/i.test(path) ? 'mp4' : null;

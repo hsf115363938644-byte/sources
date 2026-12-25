@@ -7,7 +7,7 @@
       "manifest": "manifest.json",
       "type": "video",
       "adult": true,
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "YSCK 的 iDuanJu 适配版，支持最新、排行、分类、搜索和 HLS/MP4 播放。"
     }
   ]
