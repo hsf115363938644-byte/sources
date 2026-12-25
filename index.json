@@ -1,50 +1,15 @@
 {
-  "name": "sources",
+  "name": "淫涩仓库插件仓库",
   "apiVersion": 2,
   "sources": [
     {
-      "key": "avbebeorg",
-      "name": "avbebe.org",
-      "version": "0.1.0",
+      "key": "ysck",
+      "name": "淫涩仓库",
+      "version": "0.2.2",
       "minAppVersion": "0.15.6",
-      "file": "avbebeorg.js",
-      "sha256": "67981cd2f4512da873850b22aeacacff2b2cbe25b587c58e56563049da79dd29",
-      "apiVersion": 2
-    },
-    {
-      "key": "manhwa18txcom",
-      "name": "Manhwa18TX",
-      "version": "0.2.0",
-      "minAppVersion": "0.15.6",
-      "file": "manhwa18txcom.js",
-      "sha256": "e2915b90f16b42de963ebb4d79504c3c05f8421d82ac9bf85cb40aac49aee318",
-      "apiVersion": 2
-    },
-    {
-      "key": "jiuseicu",
-      "name": "九色视频 icu",
-      "version": "0.1.0",
-      "minAppVersion": "0.15.6",
-      "file": "jiuseicu.js",
-      "sha256": "34399989d34a964d63e4c9efafe0635c8913e4a02facc18bf11f1685edf85947",
-      "apiVersion": 2
-    },
-    {
-      "key": "gayhubcom",
-      "name": "GayHub.com",
-      "version": "0.1.0",
-      "minAppVersion": "0.15.6",
-      "file": "gayhubcom.js",
-      "sha256": "1a5bc6f2eaa7bd5c1e0714b67bfdcdf6d0f78de8d5421bb3bf4e4b222a666aa4",
-      "apiVersion": 2
-    },
-    {
-      "key": "4kupnet",
-      "name": "4KUP 亚洲写真",
-      "version": "0.1.0",
-      "minAppVersion": "0.15.6",
-      "file": "4kupnet.js",
-      "sha256": "3e9330e9f421ed4319808d29fa268b3a8e404ff27aa1944e1e3b6e394fb2d49a",
+      "description": "淫涩仓库 · 支持最新、总榜、日榜、周榜、月榜、分类与搜索",
+      "file": "ysck.js",
+      "sha256": "9055d838a566201ade26e7d6c3592e4032fe24cf64cfa964112b976beaf4fe63",
       "apiVersion": 2
     }
   ]
