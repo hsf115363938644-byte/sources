@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "local.iduanju.ysck",
+  "name": "淫涩仓库",
+  "version": "1.0.0",
+  "author": {
+    "name": "社区适配版",
+    "contact": ""
+  },
+  "description": "YSCK 的 iDuanJu 适配版，支持最新、排行、分类、搜索和 HLS/MP4 播放。",
+  "type": "video",
+  "adult": true,
+  "minAppVersion": "1.6.50",
+  "entry": "main.js",
+  "permissions": {
+    "http": [
+      "agr.ysck6.casa"
+    ],
+    "media": [
+      "1028.slp261028.top",
+      "1111.fhp261111.top",
+      "1111.lbp261111.top",
+      "155p261111.com",
+      "2612.lajiao2026.com",
+      "2612.v155p.com",
+      "98jpm3u8.vip",
+      "agr.ysck6.casa",
+      "atukjhesk.com",
+      "fb.lj261214.top",
+      "fqjpg12.top",
+      "fqm3u8.cc",
+      "hsm3.hwzcfz.com",
+      "img.omutf.com",
+      "img.tphsck.com",
+      "img1.souavzyw.vip",
+      "jp1009.vip",
+      "jp98jpg5.bar",
+      "jpxjpg12.cyou",
+      "jpxjpg14.cyou",
+      "ki.dadi260522.top",
+      "kumjnmajn.com",
+      "lfwyxiwxwx.com",
+      "pic17.huangzhanefo.com",
+      "pic22.huangzhanefo.com",
+      "pic26.xiangerwa.com",
+      "pic6.ufshuiyin.com",
+      "pp2.xbp261216.top",
+      "sbzytpimg12.com",
+      "sghiwygwns.com",
+      "sryndbsfvd.com",
+      "thjpg19.cyou",
+      "tuaskbgnekr.com",
+      "www.jkuntubrwjbe.com"
+    ]
+  },
+  "capabilities": [
+    "home",
+    "category",
+    "search",
+    "detail",
+    "play"
+  ],
+  "integrity": {
+    "files": {
+      "main.js": "sha256-gJTdE4OZO9+uJ7NIuqLvGc47lbuR9EApCNVaONH3wP4="
+    }
+  }
+}
