@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "com.hsf115363938644.jiuse51",
+  "name": "九色视频 51",
+  "version": "1.0.1",
+  "author": {
+    "name": "本地适配",
+    "contact": "https://github.com/hsf115363938644-byte/sources"
+  },
+  "type": "video",
+  "adult": true,
+  "minAppVersion": "1.6.50",
+  "entry": "main.js",
+  "permissions": {
+    "http": [
+      "91pn51.com"
+    ],
+    "media": [
+      "91pn51.com",
+      "int.ucloud165.xyz",
+      "cdn2.jiuse3.cloud"
+    ]
+  },
+  "capabilities": [
+    "home",
+    "category",
+    "search",
+    "detail",
+    "play"
+  ],
+  "update": {
+    "url": "https://raw.githubusercontent.com/hsf115363938644-byte/sources/refs/heads/main/iduanju-two-sources/jiuse51/manifest.json"
+  },
+  "integrity": {
+    "files": {
+      "main.js": "sha256-+pdlLnlVGS+dr/HY8JjPbMjU2xrhI2TJosDrGwQV+Eg="
+    }
+  }
+}
