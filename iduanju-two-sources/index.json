@@ -15,9 +15,9 @@
       "name": "黑料网",
       "type": "video",
       "adult": true,
-      "version": "1.0.0",
+      "version": "1.0.1",
       "manifest": "heiliao/manifest.json",
-      "description": "iDuanJu idj1 视频站点适配"
+      "description": "iDuanJu idj1 视频站点适配，支持原站栏目和滚动分页"
     }
   ]
 }
