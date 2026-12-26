@@ -1,23 +1,16 @@
 {
-  "name": "iDuanJu 双站点订阅",
-  "plugins": [
+  "name": "淫涩仓库插件仓库",
+  "apiVersion": 2,
+  "sources": [
     {
-      "id": "com.hsf115363938644.jiuse51",
-      "name": "九色视频 51",
-      "type": "video",
-      "adult": true,
-      "version": "1.0.1",
-      "manifest": "jiuse51/manifest.json",
-      "description": "iDuanJu idj1 视频站点适配，支持原站分类和滚动分页"
-    },
-    {
-      "id": "com.hsf115363938644.heiliao",
-      "name": "黑料网",
-      "type": "video",
-      "adult": true,
-      "version": "1.0.1",
-      "manifest": "heiliao/manifest.json",
-      "description": "iDuanJu idj1 视频站点适配，支持原站栏目和滚动分页"
+      "key": "ysck",
+      "name": "淫涩仓库",
+      "version": "0.2.2",
+      "minAppVersion": "0.15.6",
+      "description": "淫涩仓库 · 支持最新、总榜、日榜、周榜、月榜、分类与搜索",
+      "file": "ysck.js",
+      "sha256": "9055d838a566201ade26e7d6c3592e4032fe24cf64cfa964112b976beaf4fe63",
+      "apiVersion": 2
     }
   ]
 }
