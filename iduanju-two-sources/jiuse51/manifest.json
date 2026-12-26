@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "com.hsf115363938644.jiuse51",
   "name": "九色视频 51",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": {
     "name": "本地适配",
     "contact": "https://github.com/hsf115363938644-byte/sources"
@@ -33,7 +33,7 @@
   },
   "integrity": {
     "files": {
-      "main.js": "sha256-+pdlLnlVGS+dr/HY8JjPbMjU2xrhI2TJosDrGwQV+Eg="
+      "main.js": "sha256-Q0SZirHi1YsS54QmxHUc72yOKNqcEdYn9ssBotldmDA="
     }
   }
 }

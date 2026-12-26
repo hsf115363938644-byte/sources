@@ -6,7 +6,7 @@
       "name": "九色视频 51",
       "type": "video",
       "adult": true,
-      "version": "1.0.1",
+      "version": "1.0.2",
       "manifest": "jiuse51/manifest.json",
       "description": "iDuanJu idj1 视频站点适配，支持原站分类和滚动分页"
     },

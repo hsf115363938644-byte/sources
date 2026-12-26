@@ -11,7 +11,7 @@ const CFG = {
   "searchPathTpl": "/search?keywords=%s",
   "detailUrlTpl": "/video/view/%s",
   "cardSplit": "class=\"video-elem\"",
-  "cardHrefRe": "href=\"(/video/view/[0-9a-f]{8,})",
+  "cardHrefRe": "href=\"(/video/view(?:hd)?/[0-9a-f]{8,})",
   "cardCoverRe": "url\\('([^']+\\.(?:webp|jpg|jpeg|png))'\\)",
   "cardTitleRe": "class=\"title[^\"]*\"[^>]*href=\"[^\"]*\"[^>]*>([^<]{2,300})<",
   "cardDurationRe": "class=\"layer\"[^>]*>([^<]{2,24})<",
@@ -29,6 +29,14 @@ const MEDIA_EXT = /\.(m3u8|mp4)(?:[?#]|$)/i;
 const CATEGORY_ROOT = '/video/category/';
 const DEFAULT_CATEGORY = 'latest';
 const CATEGORY_ID = /^[a-z0-9][a-z0-9_-]*$/i;
+const CATEGORY_NAMES = [
+  '最近更新', '高清视频', '最近加精', '当前最热', '最近得分', '非付费', '91原创',
+  '10分钟以上', '20分钟以上', '本月讨论', '本月收藏', '收藏最多', '本月最热', '上月最热'
+];
+const HISTORICAL_CATEGORIES = [
+  { id: 'hot-list', name: '热门视频' },
+  { id: 'top-list', name: '视频排行' }
+];
 
 function decodeEntities(value) {
   return String(value || '').replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, entity => {
@@ -133,12 +141,17 @@ function firstTag(html, name) {
 function detailId(href) {
   const path = String(href||'').split(/[?#]/)[0].replace(/\/+$/,'');
   const id = path.split('/').pop() || '';
-  return validId(id) ? id : '';
+  if (!validId(id)) return '';
+  return path.startsWith('/video/viewhd/') ? 'hd:' + id : id;
 }
 function validId(id) { return new RegExp(CFG.idPattern).test(String(id||'')); }
 function detailAddress(id) {
-  if (!validId(id)) failure('E_NOT_FOUND','无效的视频 ID');
-  return absolute(CFG.detailUrlTpl.replace('%s',encodeURIComponent(id)),CFG.host);
+  const key = String(id || '');
+  const hd = key.startsWith('hd:');
+  const videoId = hd ? key.slice(3) : key;
+  if (!validId(videoId)) failure('E_NOT_FOUND','无效的视频 ID');
+  const path = hd ? '/video/viewhd/%s' : CFG.detailUrlTpl;
+  return absolute(path.replace('%s',encodeURIComponent(videoId)),CFG.host);
 }
 function cardCover(chunk, config, base) {
   const configured = matchOne(config.cardCoverRe,chunk);
@@ -255,6 +268,62 @@ function categoryLinks(html, base) {
   }
   return links;
 }
+function controlCategory(a, base, name, option) {
+  const knownName = CATEGORY_NAMES.includes(name.replace(/\s/g, ''));
+  const values = [a.href, a['data-href'], a['data-url'], a['data-path'], a['data-link'],
+    a['data-category'], a['data-slug'], a['data-value'], a['data-id'], a.value];
+  for (const value of values) {
+    if (!value || /^[?#]/.test(value)) continue;
+    const route = categoryRoute(absolute(value, base));
+    if (route && route.number === 1) return route.id;
+    if (knownName && (option || value !== a.href) && CATEGORY_ID.test(value)) return value;
+  }
+
+  // Extract literal targets used by navigation controls without running page scripts.
+  const action = (a.onclick || '') + ' ' + (a.href || '');
+  for (const target of action.matchAll(/(['"])((?:https?:\/\/|\/|\.\.?\/)[^'"]+)\1/gi)) {
+    const route = categoryRoute(absolute(target[2], base));
+    if (route && route.number === 1) return route.id;
+  }
+  const slug = /\b\w*category\w*\s*\(\s*['"]([a-z0-9][a-z0-9_-]*)['"]/i.exec(action);
+  return knownName && slug ? slug[1] : '';
+}
+function navigationCategories(html, base) {
+  const categories = [{ id: DEFAULT_CATEGORY, name: '最近更新', isHome: true }];
+  const names = new Set(['最近更新']);
+  const ids = new Set([DEFAULT_CATEGORY]);
+  const controls = /<(a|button|label)\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/\1\s*>|<option\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)(?=<\/?(?:option|optgroup|select)\b|$)/gi;
+  const markup = html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+  for (const match of markup.matchAll(controls)) {
+    const option = match[4] !== undefined;
+    const a = attrs(option ? match[4] : match[2]);
+    if (a['aria-disabled'] === 'true') continue;
+    const name = cleanText(option ? match[5] : match[3]) || cleanText(a['aria-label'] || a.title);
+    const normalized = name.replace(/\s/g, '');
+    if (!/\p{L}/u.test(name) || name.length > 40 || names.has(normalized)) continue;
+    const id = controlCategory(a, base, name, option);
+    if (!id || ids.has(id)) continue;
+    categories.push({ id, name });
+    ids.add(id);
+    names.add(normalized);
+  }
+  return categories;
+}
+async function fallbackCategories(latest) {
+  const signature = response => cards(response.html, response.url, false, 5).map(item => item.id).join(',');
+  const original = signature(latest);
+  const results = await Promise.allSettled(HISTORICAL_CATEGORIES.map(async category => {
+    const response = await page(categoryPath(category.id), true);
+    const route = response && categoryRoute(response.url);
+    if (!route || route.id !== category.id || route.number !== 1) return null;
+    const entries = signature(response);
+    if (!entries || entries === original) return null;
+    const title = firstTag(response.html, 'title');
+    const name = CATEGORY_NAMES.slice(1).find(label => title.includes(label)) || category.name;
+    return { id: category.id, name };
+  }));
+  return results.filter(result => result.status === 'fulfilled' && result.value).map(result => result.value);
+}
 function activePage(html) {
   const markers = /<(li|span|a)\b([^>]*(?:aria-current|active)[^>]*)>/gi;
   const numbers = new Set();
@@ -273,13 +342,8 @@ function activePage(html) {
 export default {
   async home() {
     const response = await page(categoryPath(DEFAULT_CATEGORY));
-    const categories = [{ id: DEFAULT_CATEGORY, name: '最近更新', isHome: true }];
-    const seen = new Set([DEFAULT_CATEGORY]);
-    for (const { id, number, label } of categoryLinks(response.html, response.url)) {
-      if (number !== 1 || !/[\p{L}]/u.test(label) || seen.has(id)) continue;
-      categories.push({ id, name: label });
-      seen.add(id);
-    }
+    const categories = navigationCategories(response.html, response.url);
+    if (categories.length === 1) categories.push(...await fallbackCategories(response));
     return { categories };
   },
   async category({ id = DEFAULT_CATEGORY, page: requestedPage } = {}) {
@@ -290,8 +354,9 @@ export default {
 
     const response = await page(categoryPath(id, number), number > 1);
     const route = response && categoryRoute(response.url);
-    if (number > 1 && (!route || route.id !== id || route.number !== number)) {
-      return { items: [], page: number, hasMore: false };
+    if (!route || route.id !== id || route.number !== number) {
+      if (number > 1) return { items: [], page: number, hasMore: false };
+      if (id !== DEFAULT_CATEGORY) failure('E_NOT_FOUND', '原站未返回所选分类');
     }
     const current = number > 1 ? activePage(response.html) : null;
     if (current !== null && current !== number) {
