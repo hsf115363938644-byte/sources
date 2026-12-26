@@ -8,7 +8,6 @@ const CFG = {
     "int.ucloud165.xyz",
     "cdn2.jiuse3.cloud"
   ],
-  "listPath": "/",
   "searchPathTpl": "/search?keywords=%s",
   "detailUrlTpl": "/video/view/%s",
   "cardSplit": "class=\"video-elem\"",
@@ -23,11 +22,13 @@ const CFG = {
   "playRe": "data-src=\"(https://[^\"]+\\.m3u8[^\"]*)\"",
   "referer": true,
   "videoReferer": true,
-  "feedLabel": "最新国产自拍",
   "idPattern": "^[0-9a-fA-F]{8,}$"
 };
 const LINE = '默认线路';
 const MEDIA_EXT = /\.(m3u8|mp4)(?:[?#]|$)/i;
+const CATEGORY_ROOT = '/video/category/';
+const DEFAULT_CATEGORY = 'latest';
+const CATEGORY_ID = /^[a-z0-9][a-z0-9_-]*$/i;
 
 function decodeEntities(value) {
   return String(value || '').replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, entity => {
@@ -90,13 +91,14 @@ function mediaUrl(raw, base) {
 function referer(url) { return CFG.referer===false ? {} : {Referer:url||CFG.host+'/'}; }
 function failure(code, message) { throw host.error(code, CFG.name+'：'+message); }
 function pageNumber(value) { return Math.max(1,Math.floor(Number(value)||1)); }
-async function page(raw) {
+async function page(raw, allowMissing = false) {
   const url = absolute(raw,CFG.host);
   if (!url || !permitted(url,false)) failure('E_PERMISSION','网页地址不在 HTTP 权限清单中');
   const res = await host.http.request({url,method:'GET',headers:referer(url)});
   if (!res) failure('E_NETWORK','网页请求没有响应');
   const status = Number(res.status == null ? (res.statusCode == null ? 200 : res.statusCode) : res.status);
   if (!status) failure('E_NETWORK','网页请求失败');
+  if (status===404 && allowMissing) return null;
   if (status===404) failure('E_NOT_FOUND','页面不存在');
   if (status===429) failure('E_RATE_LIMIT','站点暂时限流');
   if (status<200 || status>=300) failure('E_HTTP','HTTP '+status);
@@ -233,22 +235,73 @@ function groupStreams(list) {
   if(other.length) groups.push({id:'other',name:'其他版本',streams:other});
   return groups;
 }
-async function listing() {
-  const p=await page(CFG.listPath);
-  const items=cards(p.html,p.url,false,60);
-  if(!items.length) failure('E_PARSE','首页未解析到条目，可能是网页结构发生变化');
-  return items;
+function categoryPath(id, number = 1) {
+  return CATEGORY_ROOT + id + (number === 1 ? '' : '/' + number);
+}
+function categoryRoute(url) {
+  if (!permitted(url, false)) return null;
+  const path = urlParts(url).tail.split(/[?#]/)[0];
+  if (!path.startsWith(CATEGORY_ROOT)) return null;
+  const match = /^([a-z0-9][a-z0-9_-]*)(?:\/([1-9]\d*))?\/?$/i.exec(path.slice(CATEGORY_ROOT.length));
+  return match ? { id: match[1], number: Number(match[2] || 1) } : null;
+}
+function categoryLinks(html, base) {
+  const links = [];
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const a = attrs(match[1]);
+    if (a['aria-disabled'] === 'true') continue;
+    const route = categoryRoute(absolute(a.href, base));
+    if (route) links.push({ ...route, label: cleanText(match[2]) });
+  }
+  return links;
+}
+function activePage(html) {
+  const markers = /<(li|span|a)\b([^>]*(?:aria-current|active)[^>]*)>/gi;
+  const numbers = new Set();
+  for (const match of html.matchAll(markers)) {
+    const a = attrs(match[2]);
+    const classes = (a.class || '').split(/\s+/);
+    const activeItem = classes.includes('active') &&
+      (classes.includes('page-item') || classes.includes('page-link'));
+    if (a['aria-current'] !== 'page' && !activeItem) continue;
+    const label = firstTag(html.slice(match.index), match[1]);
+    if (/^[1-9]\d*$/.test(label)) numbers.add(Number(label));
+  }
+  return numbers.size === 1 ? numbers.values().next().value : null;
 }
 
 export default {
   async home() {
-    return {categories:[{id:'latest',name:CFG.feedLabel||'最新更新',isHome:true}],items:await listing()};
+    const response = await page(categoryPath(DEFAULT_CATEGORY));
+    const categories = [{ id: DEFAULT_CATEGORY, name: '最近更新', isHome: true }];
+    const seen = new Set([DEFAULT_CATEGORY]);
+    for (const { id, number, label } of categoryLinks(response.html, response.url)) {
+      if (number !== 1 || !/[\p{L}]/u.test(label) || seen.has(id)) continue;
+      categories.push({ id, name: label });
+      seen.add(id);
+    }
+    return { categories };
   },
-  async category({id,page:requestedPage}={}) {
-    const n=pageNumber(requestedPage);
-    if(id && id!=='latest') failure('E_UNSUPPORTED','尚不支持该分类');
-    // 原站脚本未提供分页规则，后续页不能重复首页。
-    return {items:n===1?await listing():[],page:n,hasMore:false};
+  async category({ id = DEFAULT_CATEGORY, page: requestedPage } = {}) {
+    id = id || DEFAULT_CATEGORY;
+    if (typeof id !== 'string' || !CATEGORY_ID.test(id)) failure('E_UNSUPPORTED', '无效的视频分类');
+    const number = pageNumber(requestedPage);
+    if (!Number.isSafeInteger(number)) failure('E_NOT_FOUND', '无效的页码');
+
+    const response = await page(categoryPath(id, number), number > 1);
+    const route = response && categoryRoute(response.url);
+    if (number > 1 && (!route || route.id !== id || route.number !== number)) {
+      return { items: [], page: number, hasMore: false };
+    }
+    const current = number > 1 ? activePage(response.html) : null;
+    if (current !== null && current !== number) {
+      return { items: [], page: number, hasMore: false };
+    }
+    const items = cards(response.html, response.url, false, 60);
+    if (!items.length) failure('E_PARSE', '分类页未解析到条目，请检查原站响应');
+    const hasMore = categoryLinks(response.html, response.url)
+      .some(link => link.id === id && link.number === number + 1);
+    return { items, page: number, hasMore };
   },
   async search({keyword,page:requestedPage}={}) {
     const n=pageNumber(requestedPage), kw=String(keyword||'').trim();
