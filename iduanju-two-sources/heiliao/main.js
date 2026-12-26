@@ -33,6 +33,17 @@ const CFG = {
 };
 const LINE = '默认线路';
 const MEDIA_EXT = /\.(m3u8|mp4)(?:[?#]|$)/i;
+const CATEGORIES = [
+  { id: 'latest', name: CFG.feedLabel, path: CFG.listPath, isHome: true },
+  { id: 'hlcg', name: '最新黑料', path: '/hlcg/' },
+  { id: 'jrrs', name: '今日热瓜', path: '/jrrs/' },
+  { id: 'jqrm', name: '热门黑料', path: '/jqrm/' },
+  { id: 'lsdg', name: '经典黑料', path: '/lsdg/' },
+  { id: 'xycg', name: '校园黑料', path: '/xycg/' },
+  { id: 'whhl', name: '网红黑料', path: '/whhl/' },
+  { id: 'mxcw', name: '明星丑闻', path: '/mxcw/' },
+  { id: 'shxw', name: '社会新闻', path: '/shxw/' }
+];
 
 function decodeEntities(value) {
   return String(value || '').replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, entity => {
@@ -95,17 +106,20 @@ function mediaUrl(raw, base) {
 function referer(url) { return CFG.referer===false ? {} : {Referer:url||CFG.host+'/'}; }
 function failure(code, message) { throw host.error(code, CFG.name+'：'+message); }
 function pageNumber(value) { return Math.max(1,Math.floor(Number(value)||1)); }
-async function page(raw) {
+async function page(raw, allowNotFound = false) {
   const url = absolute(raw,CFG.host);
   if (!url || !permitted(url,false)) failure('E_PERMISSION','网页地址不在 HTTP 权限清单中');
   const res = await host.http.request({url,method:'GET',headers:referer(url)});
   if (!res) failure('E_NETWORK','网页请求没有响应');
   const status = Number(res.status == null ? (res.statusCode == null ? 200 : res.statusCode) : res.status);
   if (!status) failure('E_NETWORK','网页请求失败');
-  if (status===404) failure('E_NOT_FOUND','页面不存在');
+  if (status===404) {
+    if (allowNotFound) return null;
+    failure('E_NOT_FOUND','页面不存在');
+  }
   if (status===429) failure('E_RATE_LIMIT','站点暂时限流');
   if (status<200 || status>=300) failure('E_HTTP','HTTP '+status);
-  const finalUrl = absolute(res.url || res.finalUrl || url,url);
+  const finalUrl = absolute(res.finalUrl || res.url || url,url);
   if (!finalUrl || !permitted(finalUrl,false)) failure('E_PERMISSION','网页重定向到未授权域名');
   const html = typeof res.body==='string' ? res.body : '';
   if (!html.trim()) failure('E_PARSE','网页响应为空');
@@ -238,22 +252,44 @@ function groupStreams(list) {
   if(other.length) groups.push({id:'other',name:'其他版本',streams:other});
   return groups;
 }
-async function listing() {
-  const p=await page(CFG.listPath);
-  const items=cards(p.html,p.url,false,60);
-  if(!items.length) failure('E_PARSE','首页未解析到条目，可能是网页结构发生变化');
-  return items;
+function listingPath(category, number) {
+  return number === 1 ? category.path : `${category.path}page/${number}/`;
+}
+
+function sitePath(url) {
+  return urlParts(url).tail.split(/[?#]/)[0].replace(/\/+$/, '') + '/';
+}
+
+function hasNextPage(html, base, nextPath) {
+  return (html.match(/<(?:a|link)\b[^>]*>/gi) || []).some(tag => {
+    const target = absolute(attrs(tag).href, base);
+    return permitted(target, false) && sitePath(target) === nextPath;
+  });
 }
 
 export default {
   async home() {
-    return {categories:[{id:'latest',name:CFG.feedLabel||'最新更新',isHome:true}],items:await listing()};
+    // 首屏也通过 category() 拉取，让宿主同时收到第 1 页和 hasMore。
+    return { categories: CATEGORIES.map(({ path, ...category }) => category) };
   },
-  async category({id,page:requestedPage}={}) {
-    const n=pageNumber(requestedPage);
-    if(id && id!=='latest') failure('E_UNSUPPORTED','尚不支持该分类');
-    // 原站脚本未提供分页规则，后续页不能重复首页。
-    return {items:n===1?await listing():[],page:n,hasMore:false};
+  async category({ id, page: requestedPage } = {}) {
+    const category = CATEGORIES.find(entry => entry.id === (id || 'latest'));
+    if (!category) failure('E_UNSUPPORTED', '尚不支持该分类');
+    const number = pageNumber(requestedPage);
+    if (!Number.isSafeInteger(number)) failure('E_NOT_FOUND', '无效的页码');
+
+    const path = listingPath(category, number);
+    const response = await page(path, number > 1);
+    if (!response || (number > 1 && sitePath(response.url) !== path)) {
+      return { items: [], page: number, hasMore: false };
+    }
+    const items = cards(response.html, response.url, false, 60);
+    if (!items.length) failure('E_PARSE', '列表未解析到条目，请检查原站响应');
+    return {
+      items,
+      page: number,
+      hasMore: hasNextPage(response.html, response.url, listingPath(category, number + 1))
+    };
   },
   async search({keyword,page:requestedPage}={}) {
     const n=pageNumber(requestedPage), kw=String(keyword||'').trim();

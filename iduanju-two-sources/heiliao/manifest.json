@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "com.hsf115363938644.heiliao",
   "name": "黑料网",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "本地适配",
     "contact": "https://github.com/hsf115363938644-byte/sources"
@@ -34,6 +34,6 @@
     "url": "https://raw.githubusercontent.com/hsf115363938644-byte/sources/refs/heads/main/iduanju-two-sources/heiliao/manifest.json"
   },
   "integrity": {
-    "main.js": "sha256-K6teKmodd3nHn1LkdPq6Q1l238hDRL8xDudC+FGBaKs="
+    "main.js": "sha256-JG8cIpdgKO0h5Xmundumd8Sza+FKIvWvJ6185tgdN3k="
   }
 }
