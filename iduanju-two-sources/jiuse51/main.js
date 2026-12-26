@@ -26,6 +26,7 @@ const CFG = {
 };
 const LINE = '默认线路';
 const MEDIA_EXT = /\.(m3u8|mp4)(?:[?#]|$)/i;
+const VIDEO_INDEX = '/video';
 const CATEGORY_ROOT = '/video/category/';
 const DEFAULT_CATEGORY = 'latest';
 const CATEGORY_ID = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -33,9 +34,19 @@ const CATEGORY_NAMES = [
   '最近更新', '高清视频', '最近加精', '当前最热', '最近得分', '非付费', '91原创',
   '10分钟以上', '20分钟以上', '本月讨论', '本月收藏', '收藏最多', '本月最热', '上月最热'
 ];
-const HISTORICAL_CATEGORIES = [
-  { id: 'hot-list', name: '热门视频' },
-  { id: 'top-list', name: '视频排行' }
+const VERIFIED_CATEGORIES = [
+  { id: DEFAULT_CATEGORY, name: '最近更新', isHome: true },
+  { id: 'hd', name: '高清视频' },
+  { id: 'recent-favorite', name: '最近加精' },
+  { id: 'hot-list', name: '当前最热' },
+  { id: 'recent-rating', name: '最近得分' },
+  { id: 'ori', name: '91原创' },
+  { id: 'long-list', name: '10分钟以上' },
+  { id: 'longer-list', name: '20分钟以上' },
+  { id: 'top-favorites', name: '本月收藏' },
+  { id: 'most-favorite', name: '收藏最多' },
+  { id: 'top-list', name: '本月最热' },
+  { id: 'top-last', name: '上月最热' }
 ];
 
 function decodeEntities(value) {
@@ -268,15 +279,16 @@ function categoryLinks(html, base) {
   }
   return links;
 }
-function controlCategory(a, base, name, option) {
-  const knownName = CATEGORY_NAMES.includes(name.replace(/\s/g, ''));
-  const values = [a.href, a['data-href'], a['data-url'], a['data-path'], a['data-link'],
-    a['data-category'], a['data-slug'], a['data-value'], a['data-id'], a.value];
-  for (const value of values) {
+function controlCategory(a, base, knownName) {
+  const keys = ['href', 'data-href', 'data-url', 'data-path', 'data-link',
+    'data-category', 'data-slug', 'data-value', 'data-id', 'value'];
+  for (const key of keys) {
+    const value = (a[key] || '').trim();
     if (!value || /^[?#]/.test(value)) continue;
-    const route = categoryRoute(absolute(value, base));
+    const url = value.startsWith('video/category/') ? '/' + value : value;
+    const route = categoryRoute(absolute(url, base));
     if (route && route.number === 1) return route.id;
-    if (knownName && (option || value !== a.href) && CATEGORY_ID.test(value)) return value;
+    if (knownName && key !== 'href' && CATEGORY_ID.test(value)) return value;
   }
 
   // Extract literal targets used by navigation controls without running page scripts.
@@ -289,40 +301,52 @@ function controlCategory(a, base, name, option) {
   return knownName && slug ? slug[1] : '';
 }
 function navigationCategories(html, base) {
-  const categories = [{ id: DEFAULT_CATEGORY, name: '最近更新', isHome: true }];
-  const names = new Set(['最近更新']);
-  const ids = new Set([DEFAULT_CATEGORY]);
-  const controls = /<(a|button|label)\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/\1\s*>|<option\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)(?=<\/?(?:option|optgroup|select)\b|$)/gi;
+  const categories = [];
+  const controls = /<(a|button|label|option|li|div|span)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
   const markup = html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
   for (const match of markup.matchAll(controls)) {
-    const option = match[4] !== undefined;
-    const a = attrs(option ? match[4] : match[2]);
-    if (a['aria-disabled'] === 'true') continue;
-    const name = cleanText(option ? match[5] : match[3]) || cleanText(a['aria-label'] || a.title);
-    const normalized = name.replace(/\s/g, '');
-    if (!/\p{L}/u.test(name) || name.length > 40 || names.has(normalized)) continue;
-    const id = controlCategory(a, base, name, option);
-    if (!id || ids.has(id)) continue;
-    categories.push({ id, name });
-    ids.add(id);
-    names.add(normalized);
+    if (!/\b(?:href|onclick|value|data-[\w-]+)\s*=/i.test(match[2])) continue;
+    const tag = match[1].toLowerCase();
+    const a = attrs(match[2]);
+    if (a['aria-disabled'] === 'true' || /(?:^|\s)disabled(?:\s|=|$)/i.test(match[2])) continue;
+    const following = markup.slice(match.index + match[0].length, match.index + match[0].length + 1500);
+    const end = tag === 'option' ? following.search(/<\/?(?:option|optgroup|select)\b/i)
+      : following.search(new RegExp('<\\/' + tag + '\\s*>', 'i'));
+    const name = (end === -1 ? '' : cleanText(following.slice(0, end))) || cleanText(a['aria-label'] || a.title);
+    const knownName = CATEGORY_NAMES.includes(name.replace(/\s/g, ''));
+    if (!knownName && (tag !== 'a' || !/\p{L}/u.test(name) || name.length > 40)) continue;
+    const id = controlCategory(a, base, knownName);
+    if (id) categories.push({ id, name });
   }
   return categories;
 }
-async function fallbackCategories(latest) {
-  const signature = response => cards(response.html, response.url, false, 5).map(item => item.id).join(',');
-  const original = signature(latest);
-  const results = await Promise.allSettled(HISTORICAL_CATEGORIES.map(async category => {
-    const response = await page(categoryPath(category.id), true);
-    const route = response && categoryRoute(response.url);
-    if (!route || route.id !== category.id || route.number !== 1) return null;
-    const entries = signature(response);
-    if (!entries || entries === original) return null;
-    const title = firstTag(response.html, 'title');
-    const name = CATEGORY_NAMES.slice(1).find(label => title.includes(label)) || category.name;
-    return { id: category.id, name };
-  }));
-  return results.filter(result => result.status === 'fulfilled' && result.value).map(result => result.value);
+async function homeCategories() {
+  const categories = [...VERIFIED_CATEGORIES];
+  const ids = new Set(categories.map(category => category.id));
+  const names = new Set(categories.map(category => category.name));
+  for (const path of [VIDEO_INDEX, categoryPath(DEFAULT_CATEGORY)]) {
+    let response;
+    try {
+      response = await page(path, true);
+    } catch {
+      // A category discovery page can fail independently of the known list routes.
+      continue;
+    }
+    if (!response) continue;
+    for (const category of navigationCategories(response.html, response.url)) {
+      const name = category.name.replace(/\s/g, '');
+      if (ids.has(category.id) || names.has(name)) continue;
+      categories.push(category);
+      ids.add(category.id);
+      names.add(name);
+    }
+    if (CATEGORY_NAMES.every(name => names.has(name))) break;
+  }
+  const order = name => {
+    const index = CATEGORY_NAMES.indexOf(name.replace(/\s/g, ''));
+    return index === -1 ? CATEGORY_NAMES.length : index;
+  };
+  return categories.sort((a, b) => order(a.name) - order(b.name));
 }
 function activePage(html) {
   const markers = /<(li|span|a)\b([^>]*(?:aria-current|active)[^>]*)>/gi;
@@ -341,10 +365,7 @@ function activePage(html) {
 
 export default {
   async home() {
-    const response = await page(categoryPath(DEFAULT_CATEGORY));
-    const categories = navigationCategories(response.html, response.url);
-    if (categories.length === 1) categories.push(...await fallbackCategories(response));
-    return { categories };
+    return { categories: await homeCategories() };
   },
   async category({ id = DEFAULT_CATEGORY, page: requestedPage } = {}) {
     id = id || DEFAULT_CATEGORY;
